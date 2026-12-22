@@ -124,3 +124,40 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Restaurant relations (Prisma)
+
+Set `DATABASE_URL` in `.env` using `.env.example` as a template. The configured
+database must be a MySQL/MariaDB database. The application requires this value
+at startup; it does not fall back to a local or in-memory database.
+
+Generate the Prisma client and apply migrations only after confirming the
+database target:
+
+```bash
+npm run prisma:generate
+npm run prisma:migrate:dev -- --name add_restaurant_tables
+```
+
+For a new database, migrations create the books table followed by the restaurant
+tables. If `books` already exists without the matching Prisma migration history,
+baseline that database before applying migrations; do not drop or recreate it.
+The contacts migration only adds nullable columns, so existing restaurant rows
+need no backfilled values. Making any of those columns required without a
+default would fail when the migration reaches existing rows.
+
+Place the instructor-provided `restaurants.json` and
+`restaurants-contacts.json` files in `prisma/`. Seed in this order:
+
+```bash
+npm run prisma:seed:books
+npm run prisma:seed:restaurants
+npm run prisma:seed:contacts
+```
+
+The restaurant API is versioned under `/v1`: `GET /restaurants`,
+`GET /restaurants/:id`, `GET /restaurants/michelin`,
+`GET /regions/:name/restaurants`, and `GET /provinces/summary`.
+The existing `/v1/books` handlers remain unchanged and continue to use their
+in-memory service; the `books` model and seed preserve the worksheet's database
+baseline without changing that API's behavior.

@@ -10,17 +10,19 @@ export const BookCategorySchema = z.enum([
   'ai',
 ]);
 
-export const CreateBookSchema = z.object({
-  title: z.string().trim().min(1, 'ต้องระบุชื่อหนังสือ').max(150),
-  author: z.string().trim().min(1, 'ต้องระบุชื่อผู้แต่ง').max(100),
-  category: BookCategorySchema,
-  price: z
-    .number()
-    .int('ราคาต้องเป็นจำนวนเต็ม')
-    .min(0, 'ราคาต้องไม่ติดลบ')
-    .max(10000),
-  year: z.number().int().min(2500).max(2600),
-});
+export const CreateBookSchema = z
+  .object({
+    title: z.string().trim().min(1, 'ต้องระบุชื่อหนังสือ').max(150),
+    author: z.string().trim().min(1, 'ต้องระบุชื่อผู้แต่ง').max(100),
+    category: BookCategorySchema,
+    price: z
+      .number()
+      .int('ราคาต้องเป็นจำนวนเต็ม')
+      .min(0, 'ราคาต้องไม่ติดลบ')
+      .max(10000),
+    year: z.number().int().min(2500).max(2600),
+  })
+  .strict();
 
 export const UpdateBookSchema = CreateBookSchema.partial()
   .strict()

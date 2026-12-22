@@ -3,14 +3,28 @@ import { INestApplication, VersioningType } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
+    const prismaServiceMock = {
+      restaurant: {
+        count: vi.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      province: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prismaServiceMock)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.enableVersioning({ type: VersioningType.URI });
@@ -44,6 +58,7 @@ describe('AppController (e2e)', () => {
     ['/v1/books?limit=100', 'limit'],
     ['/v1/books?category=unknown', 'category'],
     ['/v1/books/search?q=', 'q'],
+    ['/v1/restaurants?hasInstagram=yes', 'hasInstagram'],
   ])('rejects invalid query %s', async (path, field) => {
     await request(app.getHttpServer())
       .get(path)
@@ -57,11 +72,22 @@ describe('AppController (e2e)', () => {
       });
   });
 
+  it('validates restaurant pagination and returns empty-page metadata', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/restaurants?page=1&limit=20')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toEqual({
+          data: [],
+          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        });
+      });
+  });
+
   it('validates, creates, updates, searches, finds, and removes books', async () => {
     const created = await request(app.getHttpServer())
       .post('/v1/books')
       .send({
-        id: 1,
         title: '  Test Book  ',
         author: 'Test Author',
         category: 'programming',
@@ -149,7 +175,7 @@ describe('AppController (e2e)', () => {
     await request(app.getHttpServer()).get('/v1/books/99').expect(404);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 });
